@@ -7,7 +7,6 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
@@ -25,30 +24,3 @@ jobs:
         with:
           name: universal-mac
           path: Aureyx-Toolkit-Mac.zip
-  stage:
-    permissions:
-      contents: write
-      actions: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with:
-          name: universal-mac
-          github-token: ${{ github.token }}
-          run-id: 49250965491
-      - run: |
-          unzip -tq Aureyx-Toolkit-Mac.zip
-          unzip -p Aureyx-Toolkit-Mac.zip 'Aureyx Toolkit.app/Contents/MacOS/AureyxToolkit' > bundle-bin
-          file bundle-bin
-          unzip -p Aureyx-Toolkit-Mac.zip 'Aureyx Toolkit.app/Contents/Info.plist' | cmp - Toolkit/Info.plist
-          unzip -p Aureyx-Toolkit-Mac.zip 'Aureyx Toolkit.app/Contents/Resources/AureyxBlack.icns' | cmp - Toolkit/Drop.icns
-      - name: Attach verified 4.1.0 build to pending draft
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          test "$(gh api repos/$GITHUB_REPOSITORY/releases/481350659 --jq .draft)" = true
-          shasum -a 256 Aureyx-Toolkit-Mac.zip packages/*
-          gh release upload v4.1.0 Aureyx-Toolkit-Mac.zip packages/* --clobber
