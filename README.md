@@ -1,0 +1,35 @@
+Aureyx Toolkit 4.1.0 • macOS 13+ • Apple Silicon and Intel
+Finish queued jobs and quit QuickDrop using Command-Q. Open Install Aureyx Toolkit inside this extracted Toolkit folder. If Finder isolates the unsigned installer, review and run Build.command from this folder. Apple Command Line Tools build and ad-hoc sign ~/Applications/Aureyx Toolkit.app locally. For media processing install yt-dlp, ffmpeg and deno via Homebrew if needed. The app runs independently of Terminal after installation.
+QuickDrop 3.1–3.3 users can also select the separate signed .qdupdate file in Updates → Choose file. Use one method only. Settings and library use the existing bundle ID.
+
+INTEGRATIONS
+Paste a public Reddit video post, redd.it link, direct v.redd.it video, X/Twitter status, Instagram reel, TikTok video, Vimeo video, SoundCloud track or Twitch clip. Paste an individual video URL for posts with multiple items. Aureyx Toolkit requests only the first item by default. Some public posts still require authentication or are unavailable by region. Use the full post URL if a short link fails. Silent posts have no audio to export.
+
+Paste a standard open.spotify.com track, album, playlist, artist, show or episode link by itself. Aureyx Toolkit requests title and artwork from Spotify. Save link creates a .webloc shortcut in your chosen folder and adds it to Library → Links. Open it for playback via Spotify. No Spotify audio is extracted. Enable automatic organization to put shortcuts in a Links subfolder.
+
+LIBRARY ACTIONS
+Remove forgets the library entry and leaves files untouched. Undo restores the last removed group before leaving Library. Select tracks and choose Copy to drive to export without replacing existing files. Wait for the count before ejecting. Offline includes missing files and disconnected drives. Refresh after reconnecting a drive or choose Reconnect file from the row menu to update a path.
+
+LOCAL UPDATES
+Online checks use GitHub Releases at launch and every six hours while the window is running. Signed updates are verified before use. Automatic restart is optional and waits for the app to be in the background with no jobs or transfers. Apple Command Line Tools are required for updates.
+Signed local packages are checked in ~/Aureyx Toolkit Updates. Launch Updates to check or install a selected package. Finish queued work first. Done hides the panel while building. Leave the app running for automatic restart. Previous apps are kept in ~/Library/Application Support/QuickDrop2/Backups.
+
+DOWNLOAD
+Paste or drag public YouTube and Pinterest links. Separate batches with spaces or new lines. For whole YouTube playlists, use youtube.com/playlist?list=… . A watch link saves just the selected video. Only use playlists you intend to download in full. Private or unavailable entries may fail. Use a Pins-only batch for Image. This saves the main image or cover. No boards or login required content. Use media you have permission to save.
+
+CONVERT
+Choose audio or video files, or drop Finder files into the window. Processing is local with FFmpeg. MP4 requires a video track. MP3, WAV and M4A require audio. Existing files are preserved. Source metadata and available cover art are retained where supported. WAV and re-encoded video may not carry artwork.
+
+OPTIONS
+Enter start and end as seconds or hh:mm:ss. Blank means the beginning or end. Times apply to the batch until reset. Downloads fetch the original before cutting. Normalization targets −16 LUFS. Use automatic organization for Music, Videos and Images folders. Clipboard detection is off initially. If enabled, the window checks changed clipboard text locally and suggests supported links. YouTube previews contact YouTube after a link is accepted or pasted. macOS approval is needed for notifications.
+
+LIBRARY
+Search and filter previous downloads, conversions and files added from Finder. Play compatible files in the preview or open them in another app. Removing a library reference leaves the file on disk. For recognized media files, matching source and export settings are skipped while the recorded output exists, even if the folder changes. Detection starts with version 3 and is based on matching links or file paths and modification times, not file contents.
+
+BACKGROUND
+Open Background and choose artwork to add it to the local collection. Select any saved thumbnail to restore it. Your current artwork and dimming are retained. Artwork and copies are stored in ~/Library/Application Support/QuickDrop2.
+
+Close the window to continue queued work. Reopen via the menu bar arrow. Quitting ends the queue. Downloads and conversions share one queue. Pause takes effect between jobs.
+
+UPDATE RECOVERY
+If the old window stays open after compilation, quit via the menu bar arrow. If the installer times out, quit the app fully and run Finish Update.command from the staged folder. Logs are in ~/Library/Logs under QuickDrop-Update.log for earlier versions, Aureyx-Update.log for 4.0 updates, or Aureyx Toolkit-Install.log for the installer.

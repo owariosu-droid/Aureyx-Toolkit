@@ -1,0 +1,26 @@
+#!/bin/bash
+cd "$(dirname "$0")/../../.." || exit 1
+alert(){
+ osascript - "$1" <<'APPLESCRIPT'
+on run args
+ activate
+ display dialog (item 1 of args) with title "Aureyx Toolkit" buttons {"OK"} default button "OK"
+end run
+APPLESCRIPT
+}
+if [[ ! -f Studio.swift ]]; then
+ alert "Keep the installer inside the extracted Toolkit folder. If macOS moved it, open Build.command once in the same folder."
+ exit 1
+fi
+if ! xcode-select -p >/dev/null 2>&1; then
+ alert "Install Apple Command Line Tools when prompted, then open this installer again."
+ xcode-select --install
+ exit
+fi
+alert "Quit QuickDrop or Aureyx Toolkit first. This update will build on this Mac and open automatically. This can take a minute."
+log="$HOME/Library/Logs/Aureyx Toolkit-Install.log"
+mkdir -p "$HOME/Library/Logs"
+if ! /bin/bash Build.command >"$log" 2>&1; then
+ alert "Installation or launch failed. Opening the build log."
+ open -t "$log"
+fi
