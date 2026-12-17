@@ -1,6 +1,6 @@
 ## Windows 10 and 11 (x64)
 
-Download **Aureyx-Toolkit-Windows-x64.zip**, extract it and open **Aureyx Toolkit.exe**. The portable Windows build is unsigned and may trigger SmartScreen. It includes the .NET runtime.
+Download **Aureyx-Toolkit-Windows-x64-Direct.zip**, extract it and open **Aureyx Toolkit.exe**. The portable Windows build is unsigned and may trigger SmartScreen. It includes the .NET runtime.
 
 Use **Set up tools** to install FFmpeg, yt-dlp and Deno through WinGet, then restart Aureyx. If you already have these tools on PATH you can skip setup.
 
