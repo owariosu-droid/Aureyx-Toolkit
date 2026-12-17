@@ -38,7 +38,12 @@ public partial class Studio : Window {
         try {
             var app=new Application();
             var window=new Studio(args.Contains("--test"));
-            if(args.Contains("--test")) return window.Test();
+            if(args.Contains("--test")){
+                window.Loaded+=async (_,_)=>{
+                    try{app.Shutdown(await window.Test());}
+                    catch(Exception ex){File.WriteAllText("failure.txt",ex.ToString());app.Shutdown(1);}
+                };
+            }
             return app.Run(window);
         } catch(Exception e) {
             if(args.Contains("--test")) File.WriteAllText("failure.txt",e.ToString());
@@ -263,7 +268,7 @@ public partial class Studio : Window {
         }
         Status.Text=$"Saved {done} new files. Matching names skipped.";
     }
-    int Test(){
+    async Task<int> Test(){
         Select(1);Select(2);Select(0);
         if(!Web("https://youtu.be/example")||Web("file:///c:/video")||Seconds("1.5")!=1.5)return 2;
         var dir=Path.GetDirectoryName(config);
@@ -272,14 +277,17 @@ public partial class Studio : Window {
         var src=Path.Combine(dir,"test & audio.wav");
         File.Copy("fixture.wav",src);
         Select(1);Input.Text=src;End.Text="0.5";
-        var task=ProcessBatch(CancellationToken.None);
-        var frame=new DispatcherFrame();
-        task.ContinueWith(_=>Dispatcher.InvokeAsync(()=>frame.Continue=false));
-        Dispatcher.PushFrame(frame);task.GetAwaiter().GetResult();
+        await ProcessBatch(CancellationToken.None);
         Select(2);Files.SelectAll();
         string dest=prefs.Tracks.Single();
         Forget();
         if(!File.Exists(dest)||new FileInfo(dest).Length<100||prefs.Tracks.Count!=0||!File.Exists(src))return 3;
+        Select(0);
+        Input.Text="http://127.0.0.1:18976/fixture.wav";
+        End.Text="";
+        Tags.IsChecked=false;
+        await ProcessBatch(CancellationToken.None);
+        if(!File.Exists(prefs.Tracks.Single()))return 4;
         return 0;
     }
 }
