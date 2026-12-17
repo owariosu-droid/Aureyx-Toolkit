@@ -1,0 +1,23 @@
+name: Publish Windows 4.1.0
+on: [push]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: windows-x64
+          github-token: ${{ github.token }}
+          run-id: 50012739890
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          unzip -tq Aureyx-Toolkit-Windows-x64-Direct.zip
+          unzip -p Aureyx-Toolkit-Windows-x64-Direct.zip 'Aureyx Toolkit.exe' > app.exe
+          file app.exe | grep -E 'PE32.*x86-64'
+          sha256sum Aureyx-Toolkit-Windows-x64-Direct.zip
+          gh release upload v4.1.0 Aureyx-Toolkit-Windows-x64-Direct.zip --repo "$GITHUB_REPOSITORY"

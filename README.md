@@ -2,7 +2,7 @@
 
 Download **Aureyx-Toolkit-Windows-x64-Direct.zip**, extract it and open **Aureyx Toolkit.exe**. The portable Windows build is unsigned and may trigger SmartScreen. It includes the .NET runtime.
 
-Use **Set up tools** to install FFmpeg, yt-dlp and Deno through WinGet, then restart Aureyx. If you already have these tools on PATH you can skip setup.
+Use **Set up tools** in the Windows 4.1.1 Direct build to download missing tools from GitHub. SHA-256 checks run before installation. No WinGet or restart required.
 
 - Download public media links in batches or process local files offline. Choose MP3, MP4, M4A, WAV or FLAC, trim in seconds and optionally normalize volume.
 - Select tracks to copy them to your player. Removing library entries keeps files intact.
