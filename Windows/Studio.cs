@@ -93,12 +93,8 @@ public partial class Studio : Window {
         };
         Updates.Click+=(_,_)=>Launch("https://github.com/owariosu-droid/Aureyx-Toolkit/releases");
         Tools.Click+=async (_,_)=>{
-            if(MessageBox.Show("Install missing yt-dlp, FFmpeg and Deno packages with Windows Package Manager? Review any installer prompts and reopen Aureyx afterwards.","Set up tools",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
-            await Work(async ct=>{
-                foreach(var pair in new[]{("ffmpeg","Gyan.FFmpeg"),("yt-dlp","yt-dlp.yt-dlp"),("deno","DenoLand.Deno")})
-                    if(Find(pair.Item1)==null) await Execute("winget",["install","--exact","--source","winget","--id",pair.Item2,"--accept-source-agreements"],ct);
-                Status.Text="Setup complete. Restart Aureyx to refresh your PATH.";
-            });
+            if(RequiredTools.Any(t=>Find(t)==null) && MessageBox.Show("Download missing tools from GitHub into your user folder? Aureyx checks SHA-256 for FFmpeg, yt-dlp and Deno. No administrator access needed.","Set up tools",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
+            await Work(Setup);
         };
         Run.Click+=async (_,_)=>await Work(ProcessBatch);
         Cancel.Click+=(_,_)=>active?.Cancel();
@@ -116,7 +112,7 @@ public partial class Studio : Window {
         };
         Select(0);
         if(!test)timer.Start();
-        if(Find("ffmpeg")==null || Find("yt-dlp")==null)Status.Text="Use Set up tools to install missing media tools, then restart Aureyx.";
+        if(RequiredTools.Any(t=>Find(t)==null))Status.Text="Use Set up tools to install missing media tools. No WinGet required.";
     }
     void Safe(Action a){try{a();}catch(Exception e){Status.Text=e.Message;}}
     void Save()=>Safe(()=>{
@@ -168,8 +164,6 @@ public partial class Studio : Window {
         if(reveal)Safe(()=>Process.Start("explorer.exe","/select,\""+p+"\""));
         else if(Media.Split('|')[1].Split(';').Contains("*"+Path.GetExtension(p),StringComparer.OrdinalIgnoreCase))Launch(p);
     }
-    static string Find(string tool)=> (Environment.GetEnvironmentVariable("PATH")??"").Split(';')
-        .Select(s=>s.Trim('"')).Where(Path.IsPathFullyQualified).Select(s=>Path.Combine(s,tool+".exe")).FirstOrDefault(File.Exists);
     async Task Work(Func<CancellationToken,Task> job){
         if(active!=null)return;
         active=new();
@@ -184,6 +178,7 @@ public partial class Studio : Window {
         ct.ThrowIfCancellationRequested();
         var info=new ProcessStartInfo(Find(tool)??throw new Exception("Missing "+tool+". Use Set up tools or install it on PATH.")){
             UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,RedirectStandardOutput=true,StandardOutputEncoding=System.Text.Encoding.UTF8};
+        info.Environment["PATH"]=ToolDir+";"+Environment.GetEnvironmentVariable("PATH");
         foreach(var arg in args)info.ArgumentList.Add(arg);
         using var proc=Process.Start(info);
         using var registration=ct.Register(()=>{try{proc.Kill(true);}catch(InvalidOperationException){}});
@@ -269,6 +264,10 @@ public partial class Studio : Window {
         Status.Text=$"Saved {done} new files. Matching names skipped.";
     }
     async Task<int> Test(){
+        Environment.SetEnvironmentVariable("PATH",Environment.SystemDirectory);
+        await Setup(CancellationToken.None);
+        if(RequiredTools.Any(t=>!File.Exists(Path.Combine(ToolDir,t+".exe"))))return 5;
+        await Setup(CancellationToken.None);
         Select(1);Select(2);Select(0);
         if(!Web("https://youtu.be/example")||Web("file:///c:/video")||Seconds("1.5")!=1.5)return 2;
         var dir=Path.GetDirectoryName(config);

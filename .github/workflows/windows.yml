@@ -19,15 +19,15 @@ jobs:
         run: |
           if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
           ffmpeg -v error -f lavfi -i sine=frequency=440:duration=1 fixture.wav
-          python -m pip install yt-dlp --quiet
+
           $server = Start-Process python -ArgumentList '-m http.server 18976 --bind 127.0.0.1' -PassThru
           Start-Sleep -Seconds 2
           $test = Start-Process -FilePath '.\dist\Aureyx Toolkit.exe' -ArgumentList '--test' -Wait -PassThru
           Stop-Process -Id $server.Id
           if ($test.ExitCode -ne 0) { if (Test-Path failure.txt) { Get-Content failure.txt }; throw "Test failed $($test.ExitCode)" }
-          Compress-Archive -Path 'dist\Aureyx Toolkit.exe', 'Windows\README.txt' -DestinationPath Aureyx-Toolkit-Windows-x64.zip
-          Get-FileHash Aureyx-Toolkit-Windows-x64.zip
+          Compress-Archive -Path 'dist\Aureyx Toolkit.exe', 'Windows\README.txt' -DestinationPath Aureyx-Toolkit-Windows-x64-Direct.zip
+          Get-FileHash Aureyx-Toolkit-Windows-x64-Direct.zip
       - uses: actions/upload-artifact@v5
         with:
           name: windows-x64
-          path: Aureyx-Toolkit-Windows-x64.zip
+          path: Aureyx-Toolkit-Windows-x64-Direct.zip
