@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<OutputType>WinExe</OutputType>
+<TargetFramework>net10.0-windows</TargetFramework>
+<UseWPF>true</UseWPF>
+<ApplicationIcon>Aureyx.ico</ApplicationIcon>
+<AssemblyName>Aureyx Toolkit</AssemblyName>
+<Version>4.1.0</Version>
+<PublishSingleFile>true</PublishSingleFile>
+<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+<SelfContained>true</SelfContained>
+</PropertyGroup>
+<ItemGroup><Resource Include="Aureyx.ico"/></ItemGroup>
+</Project>

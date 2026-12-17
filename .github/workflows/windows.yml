@@ -1,0 +1,29 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    paths: ["Windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish Windows/Aureyx.csproj -r win-x64 -c Release -o dist
+      - name: Exercise Windows UI, FFmpeg and library
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+          ffmpeg -v error -f lavfi -i sine=frequency=440:duration=1 fixture.wav
+          $test = Start-Process -FilePath '.\dist\Aureyx Toolkit.exe' -ArgumentList '--test' -Wait -PassThru
+          if ($test.ExitCode -ne 0) { if (Test-Path failure.txt) { Get-Content failure.txt }; throw "Test failed $($test.ExitCode)" }
+          Compress-Archive -Path 'dist\Aureyx Toolkit.exe', 'Windows\README.txt' -DestinationPath Aureyx-Toolkit-Windows-x64.zip
+          Get-FileHash Aureyx-Toolkit-Windows-x64.zip
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows-x64
+          path: Aureyx-Toolkit-Windows-x64.zip

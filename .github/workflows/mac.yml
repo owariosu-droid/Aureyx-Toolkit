@@ -2,6 +2,7 @@ name: Mac universal build
 on:
   push:
     branches: [main]
+    paths: ["Toolkit/**", ".github/workflows/mac.yml"]
   workflow_dispatch:
 permissions:
   contents: read
