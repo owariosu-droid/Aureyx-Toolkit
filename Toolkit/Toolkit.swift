@@ -111,6 +111,7 @@ struct MediaLibrary: View {
     }
     @State private var refresh = UUID()
     @AppStorage("includePlaylist") private var includePlaylist = false
+    @State private var wifi = false
     private var actions: some View {
         HStack {
             Button(marked.isEmpty ? "Select all" : "Clear") { marked = marked.isEmpty ? Set(matches) : [] }
@@ -172,6 +173,7 @@ struct MediaLibrary: View {
                 ForEach(["All","Music","Videos","Images","Links","Stars","Offline"], id:\.self) { Text($0) }
             }.labelsHidden().pickerStyle(.segmented)
             actions
+            Button("Wi-Fi Transfer…") { wifi = true }.disabled(model.copying || updater.busy).sheet(isPresented:$wifi) { WiFiSheet(model:model, paths:matches.filter { marked.contains($0) && mediaKind($0) == "Music" }) }
             if !message.isEmpty { Text(message).foregroundStyle(.orange) }
             if let url = selected {
                 HStack {
@@ -259,5 +261,90 @@ struct MediaLibrary: View {
                 Button("Open in default app") { NSWorkspace.shared.open(url) }
             } label: { Image(systemName:"ellipsis.circle") }.menuStyle(.borderlessButton).fixedSize()
         }
+    }
+}
+
+import CoreImage
+
+struct WiFiSheet: View {
+    @ObservedObject var model: QueueModel
+    let paths: [String]
+    @AppStorage("folder") private var destination = NSHomeDirectory() + "/Downloads/Aureyx Toolkit"
+    @Environment(\.dismiss) private var dismiss
+    @State private var process: Process?
+    @State private var pipe: Pipe?
+    @State private var urls = [String]()
+    @State private var index = 0
+    @State private var note = "Use trusted Wi-Fi only. Anyone with this link on your network can download selected tracks and send audio. HTTP is unencrypted."
+    private func qr(_ link:String) -> NSImage {
+        let filter = CIFilter(name:"CIQRCodeGenerator")!
+        filter.setValue(Data(link.utf8),forKey:"inputMessage")
+        let image = filter.outputImage!.transformed(by:CGAffineTransform(scaleX:8,y:8))
+        let cg = CIContext().createCGImage(image,from:image.extent)!
+        return NSImage(cgImage:cg,size:NSSize(width:240,height:240))
+    }
+    private func stop() {
+        try? pipe?.fileHandleForWriting.close()
+        pipe = nil
+        if let p = process, p.isRunning { p.terminate() }
+        process = nil
+        model.copying = false
+        urls = []
+        index = 0
+    }
+    private func start() {
+        guard !model.copying, !Updates.shared.busy else { return }
+        guard let exe = ["/opt/homebrew/bin/deno","/usr/local/bin/deno",NSHomeDirectory()+"/.deno/bin/deno"].first(where:{FileManager.default.isExecutableFile(atPath:$0)}),
+              let script = Bundle.main.path(forResource:"transfer",ofType:"js") else { note="Install Deno with Homebrew and try again."; return }
+        let p = Process(), input = Pipe(), output = Pipe()
+        p.executableURL = URL(fileURLWithPath:exe)
+        p.arguments = ["run","--no-config","--no-prompt","--allow-net","--allow-read","--allow-write","--allow-sys=networkInterfaces",script]
+        p.standardInput = input
+        p.standardOutput = output
+        do {
+            let data = try JSONSerialization.data(withJSONObject:["folder":destination,"paths":paths] as [String:Any]) + Data([10])
+            try p.run()
+            model.copying = true
+            process=p
+            pipe=input
+            note="Starting…"
+            try input.fileHandleForWriting.write(contentsOf:data)
+            Task { @MainActor in
+                do {
+                    for try await line in output.fileHandleForReading.bytes.lines {
+                        guard process === p else { return }
+                        if line.hasPrefix("URL ") { urls.append(String(line.dropFirst(4)));note="Scan with Camera or open this link on the other device." }
+                        if line.hasPrefix("ERROR ") { note=String(line.dropFirst(6)) }
+                        if line.hasPrefix("FILE ") {
+                            let path=String(line.dropFirst(5))
+                            model.history=[path]+model.history.filter{$0 != path}
+                            note="Received " + (path as NSString).lastPathComponent
+                        }
+                    }
+                } catch { note=error.localizedDescription }
+                if process === p {
+                    if !urls.isEmpty { note="Session ended." }
+                    else if note=="Starting…" { note="Check Deno 2 and local network permissions." }
+                    stop()
+                }
+            }
+        } catch { stop(); note=error.localizedDescription }
+    }
+    var body: some View {
+        VStack(spacing:14) {
+            Text("Wi-Fi Transfer").font(.title.bold())
+            Text("15 minutes · \(paths.count) selected · Audio only")
+            if urls.indices.contains(index) {
+                Image(nsImage:qr(urls[index])).interpolation(.none).padding(16).background(Color.white)
+                Text(urls[index]).font(.caption).textSelection(.enabled)
+                if urls.count>1 { Button("Try another network"){ index=(index+1)%urls.count } }
+            }
+            Text(note).fixedSize(horizontal:false,vertical:true)
+            Text("Receive in "+destination+"/Wi-Fi Inbox").font(.caption).foregroundStyle(.secondary)
+            HStack {
+                if process == nil { Button("Start sharing"){start()}.buttonStyle(.borderedProminent) }
+                Button(process == nil ? "Close" : "Stop sharing"){stop();dismiss()}
+            }
+        }.padding(24).frame(width:460).onDisappear { if process != nil { stop() } }
     }
 }

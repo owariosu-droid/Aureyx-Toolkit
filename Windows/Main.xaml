@@ -27,7 +27,7 @@
 <Grid>
 <DockPanel Name="Lib">
 <TextBox DockPanel.Dock="Top" Name="Search" ToolTip="Search by file name or folder"/>
-<WrapPanel DockPanel.Dock="Bottom"><Button Name="Add">Add files</Button><Button Name="Play">Open</Button><Button Name="ShowFile">Reveal</Button><Button Name="Copy">Copy to drive</Button><Button Name="Remove">Remove from Library</Button><Button Name="Undo">Undo</Button></WrapPanel>
+<WrapPanel DockPanel.Dock="Bottom"><Button Name="WiFi">Wi-Fi Transfer</Button><Button Name="Add">Add files</Button><Button Name="Play">Open</Button><Button Name="ShowFile">Reveal</Button><Button Name="Copy">Copy to drive</Button><Button Name="Remove">Remove from Library</Button><Button Name="Undo">Undo</Button></WrapPanel>
 <ListBox Name="Files" SelectionMode="Extended" Background="#17131E" Foreground="White" BorderThickness="0" Padding="6"/>
 </DockPanel>
 <ScrollViewer Name="Form" VerticalScrollBarVisibility="Auto">

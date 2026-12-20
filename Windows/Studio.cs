@@ -58,6 +58,7 @@ public partial class Studio : Window {
         Folder.Text=prefs.Root;
         Watch.IsChecked=prefs.ClipboardEnabled;
         Wallpaper();
+        WiFi.Click+=(_,_)=>Safe(Share);
         Download.Click+=(_,_)=>Select(0);
         ConvertTab.Click+=(_,_)=>Select(1);
         Library.Click+=(_,_)=>Select(2);

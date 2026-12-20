@@ -2,7 +2,7 @@ name: Windows
 on:
   push:
     branches: [main]
-    paths: ["Windows/**", ".github/workflows/windows.yml"]
+    paths: ["Windows/**", "Toolkit/transfer.js", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,9 +25,9 @@ jobs:
           $test = Start-Process -FilePath '.\dist\Aureyx Toolkit.exe' -ArgumentList '--test' -Wait -PassThru
           Stop-Process -Id $server.Id
           if ($test.ExitCode -ne 0) { if (Test-Path failure.txt) { Get-Content failure.txt }; throw "Test failed $($test.ExitCode)" }
-          Compress-Archive -Path 'dist\Aureyx Toolkit.exe', 'Windows\README.txt' -DestinationPath Aureyx-Toolkit-Windows-x64-Direct.zip
-          Get-FileHash Aureyx-Toolkit-Windows-x64-Direct.zip
+          Compress-Archive -Path 'dist\Aureyx Toolkit.exe', 'Windows\README.txt' -DestinationPath Aureyx-Toolkit-Windows-x64.zip
+          Get-FileHash Aureyx-Toolkit-Windows-x64.zip
       - uses: actions/upload-artifact@v5
         with:
           name: windows-x64
-          path: Aureyx-Toolkit-Windows-x64-Direct.zip
+          path: Aureyx-Toolkit-Windows-x64.zip

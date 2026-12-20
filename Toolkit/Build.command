@@ -36,7 +36,7 @@ xcrun lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$bin"
 chmod 755 "$bin"
 cp Info.plist "$c/"
 cp Drop.icns "$c/Resources/AureyxBlack.icns"
-cp engine.sh media.sh pin.js Swap.sh "$c/Resources/"
+cp engine.sh media.sh transfer.js pin.js Swap.sh "$c/Resources/"
 if [[ -f Background ]]; then cp Background "$c/Resources/Background"; fi
 step "Signing and verifying Aureyx Toolkit"
 plutil -lint "$c/Info.plist"

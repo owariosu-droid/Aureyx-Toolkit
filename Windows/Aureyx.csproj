@@ -5,10 +5,10 @@
 <UseWPF>true</UseWPF>
 <ApplicationIcon>Aureyx.ico</ApplicationIcon>
 <AssemblyName>Aureyx Toolkit</AssemblyName>
-<Version>4.1.1</Version>
+<Version>4.2.0</Version>
 <PublishSingleFile>true</PublishSingleFile>
 <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 <SelfContained>true</SelfContained>
 </PropertyGroup>
 <ItemGroup><Resource Include="Aureyx.ico"/></ItemGroup>
-</Project>
+<ItemGroup><EmbeddedResource Include="../Toolkit/transfer.js" LogicalName="transfer.js"/><PackageReference Include="QRCoder" Version="1.7.0"/></ItemGroup></Project>

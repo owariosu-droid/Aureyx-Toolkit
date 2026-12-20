@@ -76,6 +76,6 @@ echo "Installed $(field "$destination" CFBundleShortVersionString)"
 if [[ "$stage" == "$HOME/Applications/.quickdrop"[.-]* && "${stage##*/}" == .quickdrop[.-]* && "${stage%/*}" == "$HOME/Applications" ]]; then
  cd "$HOME"
  rm -f "$stage/Finish Update.command" "$stage/step"
- rm -f "$stage"/{arm64,x86_64,Studio.swift,Updates.swift,Toolkit.swift,Sources.swift,Trust.swift,Wallpaper.swift,Info.plist,Drop.icns,engine.sh,media.sh,pin.js,Build.command,Swap.sh}
+ rm -f "$stage"/{arm64,x86_64,Studio.swift,Updates.swift,Toolkit.swift,Sources.swift,Trust.swift,Wallpaper.swift,Info.plist,Drop.icns,engine.sh,media.sh,transfer.js,pin.js,Build.command,Swap.sh}
  rmdir "$stage" 2>/dev/null || true
 fi
