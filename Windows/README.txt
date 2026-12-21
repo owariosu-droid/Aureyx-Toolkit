@@ -1,4 +1,4 @@
-Aureyx Toolkit 4.2.0 for Windows 10/11 x64
+Aureyx Toolkit 4.2.1 for Windows 10/11 x64
 Extract the ZIP. Open Aureyx Toolkit.exe. This portable app is unsigned.
 Click Set up tools once. Missing tools are downloaded directly from GitHub and verified under %LOCALAPPDATA%\Aureyx\Tools. No WinGet or restart required.
 Paste supported public media URLs one per line. Use only content you have permission to download. Playlists use temporary disk space for the entire batch. Files with matching output names are skipped.

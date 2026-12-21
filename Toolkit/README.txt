@@ -1,4 +1,4 @@
-Aureyx Toolkit 4.2.0 • macOS 13+ • Apple Silicon and Intel
+Aureyx Toolkit 4.2.1 • macOS 13+ • Apple Silicon and Intel
 Finish queued jobs and quit QuickDrop using Command-Q. Open Install Aureyx Toolkit inside this extracted Toolkit folder. If Finder isolates the unsigned installer, review and run Build.command from this folder. Apple Command Line Tools build and ad-hoc sign ~/Applications/Aureyx Toolkit.app locally. For media processing install yt-dlp, ffmpeg and deno via Homebrew if needed. The app runs independently of Terminal after installation.
 QuickDrop 3.1–3.3 users can also select the separate signed .qdupdate file in Updates → Choose file. Use one method only. Settings and library use the existing bundle ID.
 

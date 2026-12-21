@@ -10,14 +10,14 @@ Keep the transfer window open until finished. Stop sharing revokes the session. 
 
 Download **Aureyx-Toolkit-Windows-x64.zip**, extract it and open **Aureyx Toolkit.exe**. The portable Windows build is unsigned and may trigger SmartScreen. It includes the .NET runtime.
 
-Use **Set up tools** in the Windows 4.2.0 build to download missing tools from GitHub. SHA-256 checks run before installation. No WinGet or restart required.
+Use **Set up tools** in the Windows 4.2.1 build to download missing tools from GitHub. SHA-256 checks run before installation. No WinGet or restart required.
 
 - Download public media links in batches or process local files offline. Choose MP3, MP4, M4A, WAV or FLAC, trim in seconds and optionally normalize volume.
 - Select tracks to copy them to your player. Removing library entries keeps files intact.
 - Updates opens the release page. Windows upgrades are manual. The .qdupdate package is for Mac only.
 - See the [Windows source and setup notes](https://github.com/owariosu-droid/Aureyx-Toolkit/tree/main/Windows).
 
-Aureyx Toolkit 4.2.0 • macOS 13+ • Apple Silicon and Intel
+Aureyx Toolkit 4.2.1 • macOS 13+ • Apple Silicon and Intel
 Finish queued jobs and quit QuickDrop using Command-Q. Open Install Aureyx Toolkit inside this extracted Toolkit folder. If Finder isolates the unsigned installer, review and run Build.command from this folder. Apple Command Line Tools build and ad-hoc sign ~/Applications/Aureyx Toolkit.app locally. For media processing install yt-dlp, ffmpeg and deno via Homebrew if needed. The app runs independently of Terminal after installation.
 QuickDrop 3.1–3.3 users can also select the separate signed .qdupdate file in Updates → Choose file. Use one method only. Settings and library use the existing bundle ID.
 

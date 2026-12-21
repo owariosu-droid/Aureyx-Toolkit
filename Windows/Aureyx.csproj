@@ -5,7 +5,7 @@
 <UseWPF>true</UseWPF>
 <ApplicationIcon>Aureyx.ico</ApplicationIcon>
 <AssemblyName>Aureyx Toolkit</AssemblyName>
-<Version>4.2.0</Version>
+<Version>4.2.1</Version>
 <PublishSingleFile>true</PublishSingleFile>
 <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 <SelfContained>true</SelfContained>

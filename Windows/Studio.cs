@@ -198,6 +198,15 @@ public partial class Studio : Window {
         if(double.TryParse(text,NumberStyles.AllowDecimalPoint,inv,out double n)&&double.IsFinite(n)&&n>=0)return n;
         throw new Exception("Enter non-negative seconds for trim times.");
     }
+    static string XPost(string link){
+        if(!Uri.TryCreate(link,UriKind.Absolute,out var u) ||
+           !System.Text.RegularExpressions.Regex.IsMatch(u.IdnHost,@"^(?:(?:mobile|www|m)\.)?(?:x|twitter)\.com$"))return null;
+        var match=System.Text.RegularExpressions.Regex.Match(u.AbsolutePath,@"^/(?:i/web|[a-zA-Z0-9_]+)/status/([0-9]+(?:/video/[1-9][0-9]*)?)/?$");
+        return match.Success?"https://x.com/i/status/"+match.Groups[1].Value:null;
+    }
+    static bool MissingClip(string message)=>System.Text.RegularExpressions.Regex.IsMatch(message,
+        @"Video #[0-9]+ is unavailable|Media #[0-9]+ is not a video|No video could be found|No video formats found|No downloadable video|No formats found",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     async Task ProcessBatch(CancellationToken ct){
         bool download=tab==0, playlist=Playlist.IsChecked==true, normalize=Normalize.IsChecked==true, tags=Tags.IsChecked==true;
         var inputs=Input.Text.Split(['\r','\n'],StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct().ToArray();
@@ -249,9 +258,27 @@ public partial class Studio : Window {
                     args.Add("--embed-metadata");
                     if(!video && format!="wav")args.AddRange(["-x","--audio-format",format,"--audio-quality","0","--embed-thumbnail"]);
                 }
-                await Execute("yt-dlp",[..args,"--",input],ct,line=>{
-                    if(line.StartsWith("FILE:") && line[5..].StartsWith(stage.FullName+"\\",StringComparison.OrdinalIgnoreCase))paths.Add(line[5..]);
-                });
+                string post=XPost(input);
+                if(post!=null && !playlist)args.AddRange(["--playlist-items","1"]);
+                bool embedded=false;
+                while(true){
+                    ct.ThrowIfCancellationRequested();
+                    try{
+                        await Execute("yt-dlp",[..args,"--",post??input],ct,line=>{
+                            if(line.StartsWith("FILE:") && line[5..].StartsWith(stage.FullName+"\\",StringComparison.OrdinalIgnoreCase))paths.Add(line[5..]);
+                        });
+                        break;
+                    }catch(Exception e) when(post!=null && paths.Count==0 && !ct.IsCancellationRequested && MissingClip(e.Message)){
+                        if(post.EndsWith("/video/1")){
+                            post=post[..^8];
+                            Status.Text="Checking the full X post for the first video…";
+                        }else if(!embedded){
+                            embedded=true;
+                            args.AddRange(["--extractor-args","twitter:api=syndication"]);
+                            Status.Text="Checking X's public embedded player…";
+                        }else throw new Exception("X did not return a public video. Check the video number or paste the original quoted post. "+e.Message);
+                    }
+                }
                 if(paths.Count==0)throw new Exception("No media returned.");
                 foreach(var path in paths){
                     if(!video && start==0 && end==0 && !normalize && tags && Path.GetExtension(path)=="."+format){
@@ -265,6 +292,9 @@ public partial class Studio : Window {
         Status.Text=$"Saved {done} new files. Matching names skipped.";
     }
     async Task<int> Test(){
+        if(XPost("https://mobile.twitter.com/a/status/123/video/1?s=20")!="https://x.com/i/status/123/video/1" ||
+            XPost("https://x.com/i/web/status/123/video/2")!="https://x.com/i/status/123/video/2" ||
+            XPost("https://example.org/a/status/123")!=null || !MissingClip("ERROR: [twitter] : Video #1 is unavailable") || MissingClip("Login required"))return 6;
         Environment.SetEnvironmentVariable("PATH",Environment.SystemDirectory);
         await Setup(CancellationToken.None);
         if(RequiredTools.Any(t=>!File.Exists(Path.Combine(ToolDir,t+".exe"))))return 5;
