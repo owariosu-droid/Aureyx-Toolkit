@@ -1,0 +1,27 @@
+name: Mac 15 fallback
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/fallback.yml", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compile and validate universal app
+        working-directory: Toolkit
+        run: |
+          mkdir -p "$RUNNER_TEMP/stage"
+          bash Build.command --stage "$RUNNER_TEMP/stage"
+          cd "$RUNNER_TEMP/stage"
+          codesign --verify --strict --all-architectures "Aureyx Toolkit.app"
+          lipo -archs "Aureyx Toolkit.app/Contents/MacOS/AureyxToolkit"
+          ditto -c -k --keepParent "Aureyx Toolkit.app" "$GITHUB_WORKSPACE/Aureyx-Toolkit-Mac.zip"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: universal-mac
+          path: Aureyx-Toolkit-Mac.zip
