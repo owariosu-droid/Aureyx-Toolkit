@@ -57,7 +57,15 @@ fi
 name=${input##*/}
 base=${name%.*}
 result="$input"
-if [[ $mode == local || ( -n "$profile" && $fmt != MP3 ) || -n "$end" || $start != 0 || $normalize == 1 ]]; then
+recode=0
+if [[ -n "$profile" ]]; then
+ recode=1
+ if [[ $mode == download && ( $fmt == MP3 || $fmt == M4A ) ]]; then
+  bits=$(ffprobe -v error -select_streams a:0 -show_entries stream=bit_rate -of default=nw=1:nk=1 "$input") || bits=''
+  if [[ $bits =~ ^[0-9]+$ ]] && (( bits > 0 && bits <= ${rate%K} * 1010 )); then recode=0; fi
+ fi
+fi
+if [[ $mode == local || $recode == 1 || -n "$end" || $start != 0 || $normalize == 1 ]]; then
  echo 'STAGE Converting locally…'
  opts=(-hide_banner -nostdin -loglevel error -n -progress pipe:1 -protocol_whitelist file,pipe -i "$input")
  if [[ $start != 0 || -n "$end" ]]; then
@@ -84,7 +92,7 @@ if [[ $mode == local || ( -n "$profile" && $fmt != MP3 ) || -n "$end" || $start 
  esac
  result="$tmp/export.$ext"
  run ffmpeg "${opts[@]}" "$result"
- if [[ -n "$profile" && $mode == download && $start == 0 && -z "$end" && $normalize == 0 && $input == *.m4a && $fmt == M4A ]]; then
+ if [[ -n "$profile" && $mode == download && $start == 0 && -z "$end" && $normalize == 0 && ( $fmt == M4A || $fmt == MP3 ) && $input == *."$ext" ]]; then
   if [[ $(wc -c < "$input") -le $(wc -c < "$result") ]]; then result="$input"; fi
  fi
 fi

@@ -300,6 +300,11 @@ public partial class Studio : Window {
                 if(paths.Count==0)throw new Exception("No media returned.");
                 foreach(var path in paths){
                     if(!video && start==0 && end==0 && !normalize && tags && Path.GetExtension(path)=="."+format){
+                        if(optimize){
+                            int bits=0;
+                            await Execute("ffprobe",["-v","error","-select_streams","a:0","-show_entries","stream=bit_rate","-of","default=nw=1:nk=1",path],ct,line=>int.TryParse(line,out bits));
+                            if(bits<=0 || bits>(compact?129280:193920)){await Encode(path);continue;}
+                        }
                         var dest=Path.Combine(root,Path.GetFileNameWithoutExtension(path)+suffix+"."+format);
                         if(!File.Exists(dest)){File.Move(path,dest);done++;}
                         Remember([dest]);
