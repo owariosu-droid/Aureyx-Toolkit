@@ -25,8 +25,28 @@ run(){
 }
 ext=$(printf '%s' "$fmt" | tr A-Z a-z)
 suffix=''
+profile=""
+rate=256k
+crf=20
+videoAudio=192k
+preset=veryfast
+filter='pad=ceil(iw/2)*2:ceil(ih/2)*2'
+if [[ $quality == Compact || $quality == Balanced ]]; then
+ profile=$quality
+ if [[ $profile == Compact ]]; then
+  rate=128K; crf=28; videoAudio=96k; height=720; width=1280
+ else
+  rate=192K; crf=24; videoAudio=128k; height=1080; width=1920
+ fi
+ preset=fast
+ quality=$rate
+ if [[ $fmt == MP4 ]]; then
+  quality=$height
+  filter="scale=w='min(iw,if(gt(iw,ih),$width,$height))':h='min(ih,if(gt(iw,ih),$height,$width))':force_original_aspect_ratio=decrease:force_divisible_by=2"
+ fi
+fi
 if [[ $mode == download ]]; then
- run /bin/bash media.sh "$sourcePath" "$tmp" "$fmt" "$quality" "$tags"
+ run /bin/bash media.sh "$sourcePath" "$tmp" "$fmt" "$quality" "$tags" "$profile"
  IFS= read -r input < "$tmp/result"
  [[ -f "$input" && "$input" == "$tmp/"* ]] || exit 1
 else
@@ -37,7 +57,7 @@ fi
 name=${input##*/}
 base=${name%.*}
 result="$input"
-if [[ $mode == local || -n "$end" || $start != 0 || $normalize == 1 ]]; then
+if [[ $mode == local || ( -n "$profile" && $fmt != MP3 ) || -n "$end" || $start != 0 || $normalize == 1 ]]; then
  echo 'STAGE Converting locally…'
  opts=(-hide_banner -nostdin -loglevel error -n -progress pipe:1 -protocol_whitelist file,pipe -i "$input")
  if [[ $start != 0 || -n "$end" ]]; then
@@ -48,7 +68,7 @@ if [[ $mode == local || -n "$end" || $start != 0 || $normalize == 1 ]]; then
  if [[ $normalize == 1 ]]; then opts+=(-af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 48000); suffix="$suffix normalized"; fi
  if [[ $tags == 1 ]]; then opts+=(-map_metadata 0); else opts+=(-map_metadata -1); fi
  case "$fmt" in
-  MP4) opts+=(-map 0:V:0 -map '0:a:0?' -c:v libx264 -preset veryfast -crf 20 -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart);;
+  MP4) opts+=(-map 0:V:0 -map '0:a:0?' -c:v libx264 -preset "$preset" -crf "$crf" -vf "$filter" -pix_fmt yuv420p -c:a aac -b:a "$videoAudio" -movflags +faststart);;
   MP3|M4A|WAV)
     opts+=(-map 0:a:0)
     if [[ $fmt != WAV && $tags == 1 ]]; then
@@ -58,15 +78,19 @@ if [[ $mode == local || -n "$end" || $start != 0 || $normalize == 1 ]]; then
     case "$fmt" in
      MP3) opts+=(-c:a libmp3lame); if [[ $quality == 0 ]]; then opts+=(-q:a 0); else opts+=(-b:a "$quality"); fi;;
      WAV) opts+=(-c:a pcm_s16le);;
-     M4A) opts+=(-c:a aac -b:a 256k);;
+     M4A) opts+=(-c:a aac -b:a "$rate");;
     esac;;
   *) exit 1;;
  esac
  result="$tmp/export.$ext"
  run ffmpeg "${opts[@]}" "$result"
+ if [[ -n "$profile" && $mode == download && $start == 0 && -z "$end" && $normalize == 0 && $input == *.m4a && $fmt == M4A ]]; then
+  if [[ $(wc -c < "$input") -le $(wc -c < "$result") ]]; then result="$input"; fi
+ fi
 fi
 [[ -s "$result" ]] || exit 1
 if [[ $mode == download && $tags == 1 ]]; then suffix="$suffix tagged"; fi
+if [[ -n "$profile" ]]; then suffix="$suffix $profile"; fi
 short=$(printf '%s' "$base" | cut -c1-170)
 out="$folder/$short$suffix.$ext"
 i=1

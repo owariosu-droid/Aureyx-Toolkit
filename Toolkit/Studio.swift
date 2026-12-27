@@ -209,6 +209,8 @@ struct StudioView: View {
     @AppStorage("pinVideo") private var pinVideo = "0"
     @AppStorage("folder") private var folder = NSHomeDirectory() + "/Downloads/Aureyx Toolkit"
     private var key: String? { tab == "Download" && valid && keys.count == 1 ? keys.first : nil }
+    @AppStorage("mediaSize") private var mediaSize = "Balanced"
+    private var optimized: Bool { ["MP3","M4A","MP4"].contains(format) && mediaSize != "Original" }
     private var choices: [String] { format == "MP3" ? ["0","320K","192K","128K"] : ["0","2160","1440","1080","720","480","360"] }
     private func enqueue() {
         guard !updates.busy, ready else { return }
@@ -217,7 +219,7 @@ struct StudioView: View {
         guard let start = seconds(begin), let end = seconds(stop), stop.isEmpty || end > start else {
             model.errors.append("Enter valid times with the end after the start."); return
         }
-        let quality = format == "MP3" ? audio : (format == "MP4" && !converting ? (pinterest ? pinVideo : video) : "0")
+        let quality = optimized ? mediaSize : format == "MP3" ? audio : (format == "MP4" && !converting ? (pinterest ? pinVideo : video) : "0")
         let category = format == "Image" ? "Images" : (format == "MP4" ? "Videos" : "Music")
         let destination = organize ? (folder as NSString).appendingPathComponent(category) : folder
         let sources = converting ? files.map { $0.path } : keys
@@ -397,7 +399,9 @@ struct StudioView: View {
                     if !soundOnly { Text("MP4").tag("MP4") }
                 }.frame(width: 165)
                 Spacer()
-                if converting && format == "MP4" { Text("H.264 · AAC") } else if format != "MP3" && format != "MP4" { Text(format == "WAV" ? "Uncompressed PCM" : "Best available").foregroundStyle(.secondary) }
+                if optimized {
+                    Text(format == "MP4" ? (mediaSize == "Compact" ? "Up to 720p · H.264" : "Up to 1080p · H.264") : (mediaSize == "Compact" ? "128 kbps · ~1 MB/min" : "192 kbps · ~1.4 MB/min")).font(.caption)
+                } else if converting && format == "MP4" { Text("H.264 · AAC") } else if format != "MP3" && format != "MP4" { Text(format == "WAV" ? "Uncompressed PCM" : "Best available").foregroundStyle(.secondary) }
                 else {
                 Picker("Quality", selection: format == "MP3" ? $audio : (pinterest ? $pinVideo : $video)) {
                     ForEach(choices, id: \.self) { q in
@@ -405,6 +409,13 @@ struct StudioView: View {
                     }
                 }.frame(width: 212)
                 }
+            }
+            if ["MP3","M4A","MP4"].contains(format) {
+                Picker("File size",selection:$mediaSize) {
+                    Text("Compact").tag("Compact")
+                    Text("Balanced").tag("Balanced")
+                    Text("Original settings").tag("Original")
+                }.pickerStyle(.segmented)
             }
             HStack {
                 Image(systemName: "folder").foregroundStyle(.secondary)

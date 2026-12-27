@@ -28,6 +28,9 @@ else
    opts=(-f "bv${cap}[vcodec^=avc1]+ba[ext=m4a]/b${cap}[ext=mp4]/bv${cap}+ba/b${cap}/bv${cap}" --merge-output-format mp4 --remux-video mp4)
  fi
 fi
+if [[ -n "${6:-}" && $format == MP4 ]]; then
+ opts[1]="${opts[1]}/bv*+ba/b/bv"
+fi
 if [[ ${5:-0} == 1 && $format != WAV ]]; then opts+=(--embed-metadata --embed-thumbnail --convert-thumbnails jpg); fi
 if [[ $url == https://v.redd.it/* ]]; then
  redditID=${url#https://v.redd.it/}

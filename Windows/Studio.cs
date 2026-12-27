@@ -20,6 +20,7 @@ public class Settings {
     public string Root {get;set;} = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","Aureyx");
     public string Wallpaper {get;set;} = "";
     public List<string> Tracks {get;set;} = new();
+    public int SizeMode {get;set;}=1;
     public bool ClipboardEnabled {get;set;}
 }
 
@@ -55,6 +56,15 @@ public partial class Studio : Window {
         InitializeComponent();
         if(test) config=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString(),"library.json");
         if(File.Exists(config)) prefs=JsonSerializer.Deserialize<Settings>(File.ReadAllText(config)) ?? new();
+        Profile.SelectedIndex=Math.Clamp(prefs.SizeMode,0,2);
+        void Hint(){
+            bool small=Profile.SelectedIndex==0;
+            Profile.IsEnabled=Format.SelectedIndex<3;
+            SizeHint.Text=!Profile.IsEnabled?"Lossless · larger files":Profile.SelectedIndex==2?"Previous encoding settings":Format.SelectedIndex==1?(small?"Up to 720p · H.264":"Up to 1080p · H.264"):(small?"128 kbps · ~1 MB/min":"192 kbps · ~1.4 MB/min");
+        }
+        Profile.SelectionChanged+=(_,_)=>Hint();
+        Format.SelectionChanged+=(_,_)=>Hint();
+        Hint();
         Folder.Text=prefs.Root;
         Watch.IsChecked=prefs.ClipboardEnabled;
         Wallpaper();
@@ -117,6 +127,7 @@ public partial class Studio : Window {
     }
     void Safe(Action a){try{a();}catch(Exception e){Status.Text=e.Message;}}
     void Save()=>Safe(()=>{
+        prefs.SizeMode=Profile.SelectedIndex;
         prefs.ClipboardEnabled=Watch.IsChecked==true;
         Directory.CreateDirectory(Path.GetDirectoryName(config));
         File.WriteAllText(config+".tmp",JsonSerializer.Serialize(prefs));
@@ -213,6 +224,11 @@ public partial class Studio : Window {
         if(inputs.Length==0)throw new Exception("Add a link or file first.");
         var format=((ComboBoxItem)Format.SelectedItem).Content.ToString().ToLowerInvariant();
         bool video=format=="mp4";
+        bool optimize=Profile.SelectedIndex!=2 && (video || format=="mp3" || format=="m4a");
+        bool compact=Profile.SelectedIndex==0;
+        string rate=compact?"128K":"192K";
+        int w=compact?1280:1920,h=compact?720:1080;
+        string suffix=optimize?(compact?" Compact":" Balanced"):"";
         var start=Seconds(Start.Text);var end=Seconds(End.Text);
         if(End.Text.Length>0 && end<=start)throw new Exception("End must be after start.");
         var root=Path.Combine(prefs.Root,video?"Videos":"Music");
@@ -224,9 +240,11 @@ public partial class Studio : Window {
         if(video)options.AddRange(["-map","0:V:0","-map","0:a:0?","-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac"]);
         else {
             options.AddRange(["-map","0:a:0"]);
-            if(format=="mp3")options.AddRange(["-b:a","320k"]);
+            if(optimize)options.AddRange(["-b:a",rate]);
+            else if(format=="mp3")options.AddRange(["-b:a","320k"]);
             if(tags && format is "mp3" or "flac" or "m4a")options.AddRange(["-map","0:disp:attached_pic?","-c:v","copy"]);
         }
+        if(video && optimize)options.AddRange(["-crf",compact?"28":"24","-preset","fast","-b:a",compact?"96k":"128k","-vf",$"scale=w='min(iw,if(gt(iw,ih),{w},{h}))':h='min(ih,if(gt(iw,ih),{h},{w}))':force_original_aspect_ratio=decrease:force_divisible_by=2"]);
         options.AddRange(["-map_metadata",tags?"0":"-1"]);
         int done=0;
         foreach(var input in inputs){
@@ -236,7 +254,7 @@ public partial class Studio : Window {
                 var name=Path.GetFileNameWithoutExtension(file);
                 if(options.Contains("-ss")||end>0)name+=$" [{start}-{end}]";
                 if(normalize)name+=" normalized";
-                var dest=Path.Combine(root,name+"."+format);
+                var dest=Path.Combine(root,name+suffix+"."+format);
                 if(File.Exists(dest)){Remember([dest]);return;}
                 var tmp=Path.Combine(root,Guid.NewGuid()+".part."+format);
                 try{
@@ -253,10 +271,10 @@ public partial class Studio : Window {
             var stage=Directory.CreateTempSubdirectory("Aureyx-");
             try{
                 var paths=new List<string>();
-                List<string> args=["--ignore-config","--encoding","utf-8","--windows-filenames","--newline","--progress","--no-simulate",playlist?"--yes-playlist":"--no-playlist","-P",stage.FullName,"-o","%(title).100s [%(id)s].%(ext)s","--print","after_move:FILE:%(filepath)s","-f",video?"bv*+ba/b":"ba/b"];
+                List<string> args=["--ignore-config","--encoding","utf-8","--windows-filenames","--newline","--progress","--no-simulate",playlist?"--yes-playlist":"--no-playlist","-P",stage.FullName,"-o","%(title).100s [%(id)s].%(ext)s","--print","after_move:FILE:%(filepath)s","-f",video?(optimize?$"bv*[height<={h}]+ba/b[height<={h}]/bv*+ba/b/bv":"bv*+ba/b"):"ba/b"];
                 if(tags){
                     args.Add("--embed-metadata");
-                    if(!video && format!="wav")args.AddRange(["-x","--audio-format",format,"--audio-quality","0","--embed-thumbnail"]);
+                    if(!video && format!="wav")args.AddRange(["-x","--audio-format",format,"--audio-quality",optimize?rate:"0","--embed-thumbnail"]);
                 }
                 string post=XPost(input);
                 if(post!=null && !playlist)args.AddRange(["--playlist-items","1"]);
@@ -282,7 +300,7 @@ public partial class Studio : Window {
                 if(paths.Count==0)throw new Exception("No media returned.");
                 foreach(var path in paths){
                     if(!video && start==0 && end==0 && !normalize && tags && Path.GetExtension(path)=="."+format){
-                        var dest=Path.Combine(root,Path.GetFileName(path));
+                        var dest=Path.Combine(root,Path.GetFileNameWithoutExtension(path)+suffix+"."+format);
                         if(!File.Exists(dest)){File.Move(path,dest);done++;}
                         Remember([dest]);
                     }else await Encode(path);
@@ -312,6 +330,10 @@ public partial class Studio : Window {
         string dest=prefs.Tracks.Single();
         Forget();
         if(!File.Exists(dest)||new FileInfo(dest).Length<100||prefs.Tracks.Count!=0||!File.Exists(src))return 3;
+        Select(1);Input.Text=src;Profile.SelectedIndex=0;
+        await ProcessBatch(CancellationToken.None);
+        if(new FileInfo(prefs.Tracks.Single()).Length>=new FileInfo(dest).Length)return 7;
+        Select(2);Files.SelectAll();Forget();
         Select(0);
         Input.Text="http://127.0.0.1:18976/fixture.wav";
         End.Text="";
